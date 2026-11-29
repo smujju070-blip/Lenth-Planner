@@ -811,7 +811,8 @@ function parsePieces(text){
     if(!n)return;
     n=n.map(function(x){return x.replace(',','.')});
     if(n.length>=3)n=n.slice(-2);
-    if(n.length===2)out.push([n[0],n[1]]);
+    if(n.length===1)out.push([n[0],'1']);
+    else if(n.length===2)out.push([n[0],n[1]]);
   });
   return out;
 }
