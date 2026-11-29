@@ -103,6 +103,11 @@ summary{font-weight:600;cursor:pointer}
 .li{display:flex;gap:6px;align-items:center;margin-top:6px}
 .li span{flex:1;min-width:0;overflow-wrap:anywhere}
 .rn{margin-top:6px}
+.rsz{height:30px;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--muted);font-size:.8rem;font-weight:600}
+.rsz i{display:block;width:44px;height:6px;border-radius:3px;background:var(--muted)}
+.rsz::before{content:"\2195";font-size:1.1rem}
+.rsz:active{border-color:var(--cut);color:var(--cut)}
+.rsz:active i{background:var(--cut)}
 input[type=range]{width:100%;margin:8px 0 0}
 input[type=color]{width:44px;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px}
 .mut{color:var(--muted);font-size:.8rem;margin:6px 0 0}
@@ -1029,6 +1034,20 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='ArrowLeft')$('tu-b').click();
 });
 if(!DB.set.tut)openTut();
+})();
+</script>
+<script>
+(function(){
+  ['slist','list'].forEach(function(id){
+    var box=document.getElementById(id);if(!box)return;
+    var h=document.createElement('div');h.className='rsz';h.setAttribute('role','separator');h.setAttribute('aria-label','Drag to resize list');h.innerHTML='<i></i>';
+    box.parentNode.insertBefore(h,box.nextSibling);
+    var sy=0,sh=0,drag=false;
+    h.addEventListener('pointerdown',function(e){drag=true;sy=e.clientY;sh=box.getBoundingClientRect().height;try{h.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+    h.addEventListener('pointermove',function(e){if(!drag)return;var n=Math.max(60,sh+(e.clientY-sy));box.style.height=n+'px';box.style.overflowY='auto'});
+    function end(){drag=false}
+    h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+  });
 })();
 </script>
 </body>
