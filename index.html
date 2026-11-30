@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Smart.Cl</title>
-<meta name="application-name" content="Length Planner">
-<meta name="apple-mobile-web-app-title" content="Length Planner">
+<meta name="application-name" content="Smart.Cl">
+<meta name="apple-mobile-web-app-title" content="Smart.Cl">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link id="fav" rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.json">
@@ -103,11 +103,6 @@ summary{font-weight:600;cursor:pointer}
 .li{display:flex;gap:6px;align-items:center;margin-top:6px}
 .li span{flex:1;min-width:0;overflow-wrap:anywhere}
 .rn{margin-top:6px}
-.rsz{height:30px;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--muted);font-size:.8rem;font-weight:600}
-.rsz i{display:block;width:44px;height:6px;border-radius:3px;background:var(--muted)}
-.rsz::before{content:"\2195";font-size:1.1rem}
-.rsz:active{border-color:var(--cut);color:var(--cut)}
-.rsz:active i{background:var(--cut)}
 input[type=range]{width:100%;margin:8px 0 0}
 input[type=color]{width:44px;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px}
 .mut{color:var(--muted);font-size:.8rem;margin:6px 0 0}
@@ -256,7 +251,17 @@ try{if(localStorage.getItem('smartcl-unlocked')!=='1')document.documentElement.c
     <div class="tools"><button class="alt" id="adds" type="button">+ Section</button></div>
     <div class="g2" id="g2" style="margin-top:10px">
       <div id="wk"><label for="kerf" data-k="kerf" data-u></label><input id="kerf" type="number" inputmode="decimal"></div>
+      <div id="wb"><label for="blade" data-k="blade" data-u></label><input id="blade" type="number" inputmode="decimal"></div>
       <div id="wp"><label for="keep" data-k="keep" data-u></label><input id="keep" type="number" inputmode="decimal"></div>
+    </div>
+    <div id="m45" style="margin-top:10px">
+      <div class="hd">45° cut (mitre)</div>
+      <div class="tools" style="margin-top:6px" id="m45b">
+        <button class="alt" type="button" data-m="">Off</button>
+        <button class="alt" type="button" data-m="two">2 side (flip)</button>
+      </div>
+      <div id="m45t" style="margin-top:8px"><label for="thk" data-k="thk" data-u></label><input id="thk" type="number" inputmode="decimal"></div>
+      <p class="mut" id="m45h" style="margin:6px 0 0;font-size:.78rem"></p>
     </div>
     <div class="hd" style="margin-top:10px" data-k="pieces"></div>
     <div style="display:flex;gap:6px;margin-bottom:8px">
@@ -407,11 +412,11 @@ function dotsHtml(t,cur){
   return '<button class="dot def'+(!cur?' on':'')+'" type="button" data-act="col" data-t="'+t+'" data-v="" aria-label="Default color" title="Default">↺</button>'+
     DOTS.map(function(c){return '<button class="dot'+(cur===c?' on':'')+'" type="button" data-act="col" data-t="'+t+'" data-v="'+c+'" aria-label="Color '+c+'" style="background:'+c+';color:'+(isLight(c)?'#000':'#fff')+'"></button>'}).join('');
 }
-var D={sections:'Sections',slen:'Length',sav:'Available (blank = any)',kerf:'Cut loss',keep:'Keep offcut from',pieces:'Pieces',plen:'Length',pqty:'Qty',rsec:'Sections',rpcs:'Pieces',rwaste:'Waste',rused:'Used'};
+var D={sections:'Sections',slen:'Length',sav:'Available (blank = any)',kerf:'Cut loss',keep:'Keep offcut from',pieces:'Pieces',plen:'Length',pqty:'Qty',rsec:'Sections',rpcs:'Pieces',rwaste:'Waste',rused:'Used',thk:'Section thickness',blade:'Blade thickness'};
 var NAMES=[['sections','Sections title'],['slen','Section length box'],['sav','Section available box'],['kerf','Cut loss box'],['keep','Keep offcut box'],['pieces','Pieces title'],['plen','Piece length box'],['pqty','Piece qty box'],['rsec','Result: sections'],['rpcs','Result: pieces'],['rwaste','Result: waste'],['rused','Result: used']];
-var D0={t:[[4880,'']],k:8,m:300,r:[[450,11]]};
-var DB={chk:null,ckset:{ts:100,paper:'',tick:'',unit:'',font:'',bold:''},set:{theme:'auto',unit:'mm',ts:100,num:'',bar:'',lab:{},useKerf:true,useKeep:true},cur:null,hist:[],presets:[]};
-try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){DB.set=Object.assign(DB.set,raw.set||{});DB.cur=raw.cur||null;DB.chk=raw.chk||null;DB.ckset=Object.assign(DB.ckset,raw.ckset||{});DB.hist=raw.hist||[];DB.presets=raw.presets||[]}}catch(e){}
+var D0={t:[[4880,'']],k:8,m:300,r:[[450,11]],a:'',w:50};
+var DB={chk:null,ckset:{ts:100,paper:'',tick:'',unit:'',font:'',bold:''},set:{theme:'auto',unit:'mm',ts:100,num:'',bar:'',lab:{},useKerf:false,useKeep:false,use45:false,useBlade:false,oneOff:false,optv:2},cur:null,hist:[],presets:[]};
+try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){DB.set=Object.assign(DB.set,raw.set||{});if((raw.set||{}).optv!==2){DB.set.useKerf=false;DB.set.useKeep=false}DB.set.optv=2;DB.cur=raw.cur||null;DB.chk=raw.chk||null;DB.ckset=Object.assign(DB.ckset,raw.ckset||{});DB.hist=raw.hist||[];DB.presets=raw.presets||[]}}catch(e){}
 var list=$('list'),slist=$('slist'),out=$('out'),err=$('err'),lastText='',lastSum='',lastPlan=null,lastValid=false,timer=null,htimer=null;
 
 function persist(){try{DB.cur=getState();localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
@@ -434,11 +439,16 @@ function applySettings(){
   if(th){r.setAttribute('data-theme',th[2]?'dark':'light');VN.forEach(function(v,i){st.setProperty(v,th[3+i])});st.colorScheme=th[2]?'dark':'light'}
   else{r.removeAttribute('data-theme');VN.forEach(function(v){st.removeProperty(v)});st.colorScheme=''}
   if(DB.set.bar){st.setProperty('--cut',DB.set.bar);st.setProperty('--cut-ink',isLight(DB.set.bar)?'#000000':'#ffffff')}
-  $('wk').style.display=DB.set.useKerf?'':'none';$('wp').style.display=DB.set.useKeep?'':'none';
-  $('g2').style.display=(DB.set.useKerf||DB.set.useKeep)?'':'none';
+  vis();
   r.style.fontSize=(16*DB.set.ts/100)+'px';
   if(DB.set.num)r.style.setProperty('--num',DB.set.num);else r.style.removeProperty('--num');
   applyLabels();setFav();
+}
+function vis(){
+  var S=DB.set;
+  $('wk').style.display=S.useKerf&&!S.useBlade?'':'none';$('wb').style.display=S.useBlade?'':'none';$('wp').style.display=S.useKeep?'':'none';
+  $('g2').style.display=(S.useKerf||S.useBlade||S.useKeep)?'':'none';
+  $('m45').style.display=S.use45?'':'none';
 }
 function setFav(){
   try{
@@ -473,7 +483,7 @@ function addRow(len,qty,noFocus){
 function getState(){
   return{
     t:[].map.call(slist.children,function(r){return[mmv(r.querySelector('.sl').value),r.querySelector('.sq').value]}),
-    k:kmv($('kerf').value),m:kmv($('keep').value),
+    k:kmv($('kerf').value),m:kmv($('keep').value),b:kmv($('blade').value),a:MIT,w:kmv($('thk').value),
     r:[].map.call(list.children,function(r){return[mmv(r.querySelector('.len').value),r.querySelector('.qty').value]})
   };
 }
@@ -481,20 +491,28 @@ function setState(s){
   slist.innerHTML='';list.innerHTML='';
   (s.t&&s.t.length?s.t:D0.t).forEach(function(t){addSec(dsp(t[0]),t[1],true)});
   $('kerf').value=dsp(s.k);$('keep').value=dsp(s.m);
+  $('blade').value=dsp(s.b);MIT=DB.set.use45?(s.a||''):'';if(s.a&&!DB.set.use45){DB.set.use45=true;MIT=s.a}if(MIT==='one')MIT='two';vis();$('thk').value=dsp(s.w===undefined||s.w===''?50:s.w);paint45();
   (s.r&&s.r.length?s.r:[['','']]).forEach(function(r){addRow(dsp(r[0]),r[1],true)});
   applyLabels();
 }
 
+var MIT='',SV=0,ONE=false,KEEPV=1;
+function paint45(){
+  document.querySelectorAll('#m45b button').forEach(function(b){b.classList.toggle('on',b.dataset.m===MIT)});
+  $('m45t').style.display=MIT?'':'none';
+  $('m45h').textContent=MIT==='two'?'Piece length = long edge. Flip the section after each cut: the next piece shares the 45\u00b0 cut, so you save one thickness at every joint (not at the first or last end).':'';
+}
+document.getElementById('m45b').addEventListener('click',function(e){var b=e.target.closest('button[data-m]');if(!b)return;MIT=b.dataset.m;paint45();run()});
 var rnd=Math.random;
 function mk(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function pack(order,types,kerf,mode){
   var bars=[],used=types.map(function(){return 0}),EPS=1e-6;
   for(var i=0;i<order.length;i++){
     var p=order[i],best=null;
-    bars.forEach(function(b){if(b.rem>=p.len-EPS&&(!best||b.rem<best.rem))best=b});
+    bars.forEach(function(b){if(b.rem+(b.cuts.length?SV:0)>=p.len-EPS&&(!best||b.rem<best.rem))best=b});
     if(!best){
       var bt=-1,br=1e12,need=0,feas=[],all=-1;
-      for(var j=i;j<order.length;j++)need+=order[j].len+(j>i?kerf:0);
+      for(var j=i;j<order.length;j++)need+=order[j].len+(j>i?kerf-SV:0);
       types.forEach(function(t,k){if(t.len>=p.len-EPS&&used[k]<t.qty)feas.push(k)});
       if(!feas.length)return null;
       feas.forEach(function(k){if(types[k].len>=need-EPS&&(all<0||types[k].len<types[all].len))all=k});
@@ -502,21 +520,22 @@ function pack(order,types,kerf,mode){
       else if(mode===2&&rnd()<0.5)bt=feas[Math.floor(rnd()*feas.length)];
       else feas.forEach(function(k){
         var t=types[k],r=Math.max(0,t.len-p.len-kerf);
-        for(var j=i+1;j<order.length;j++){if(r>=order[j].len-EPS)r=Math.max(0,r-order[j].len-kerf)}
+        for(var j=i+1;j<order.length;j++){if(r+SV>=order[j].len-EPS)r=Math.max(0,r+SV-order[j].len-kerf)}
         if(r<br-EPS||(Math.abs(r-br)<=EPS&&bt>=0&&t.len<types[bt].len)){br=r;bt=k}
       });
       used[bt]++;best={cuts:[],rem:types[bt].len,stock:types[bt].len};bars.push(best);
     }
-    best.cuts.push(p);best.rem=Math.max(0,best.rem-p.len-kerf);if(best.rem<EPS)best.rem=0;
+    var cr=best.cuts.length?SV:0;best.cuts.push(p);best.rem=Math.max(0,best.rem+cr-p.len-kerf);if(best.rem<EPS)best.rem=0;
   }
   return bars;
 }
 function score(bars){
   var mx=0,tot=0,mat=0;bars.forEach(function(b){mat+=b.stock;tot+=b.rem;if(b.rem>mx)mx=b.rem});
-  return mat*1e3-mx*10+tot*1e-3;
+  var pen=0;if(ONE)bars.forEach(function(b){if(b.rem>=KEEPV-1e-6)pen++});
+  return mat*1e3-mx*10+tot*1e-3+pen*200;
 }
 function plan(types,kerf,items){
-  var sg=JSON.stringify([types.map(function(t){return[Math.round(t.len*100),t.qty===Infinity?0:t.qty]}),Math.round(kerf*100),items.map(function(i){return[Math.round(i.len*100),i.qty]})]),hh=2166136261;
+  var sg=JSON.stringify([types.map(function(t){return[Math.round(t.len*100),t.qty===Infinity?0:t.qty]}),Math.round(kerf*100),Math.round(SV*100),items.map(function(i){return[Math.round(i.len*100),i.qty]})]),hh=2166136261;
   for(var q=0;q<sg.length;q++){hh^=sg.charCodeAt(q);hh=Math.imul(hh,16777619)}
   rnd=mk(hh);
   var pcs=[];items.forEach(function(it){for(var i=0;i<it.qty;i++)pcs.push({len:it.len})});
@@ -548,7 +567,8 @@ function run(){
   var u=U(),F1=F[u];
   if(DB.set.useKerf&&parseFloat($('kerf').value)<0){err.textContent='Cut loss cannot be negative. Use 0 if you lose nothing.';return}
   if(DB.set.useKeep&&parseFloat($('keep').value)<0){err.textContent='Keep offcut from cannot be negative.';return}
-  var kerf=DB.set.useKerf?(parseFloat($('kerf').value)||0)*F1:0,keep=DB.set.useKeep?(parseFloat($('keep').value)||0)*F1:0,types=[];
+  if(DB.set.useBlade&&parseFloat($('blade').value)<0){err.textContent='Blade thickness cannot be negative.';return}
+  var kerf=DB.set.useBlade?(parseFloat($('blade').value)||0)*F1*(MIT?Math.SQRT2:1):(DB.set.useKerf?(parseFloat($('kerf').value)||0)*F1:0),keep=DB.set.useKeep?(parseFloat($('keep').value)||0)*F1:0,types=[];
   for(var s=0;s<slist.children.length;s++){
     var sr=slist.children[s],sl=parseFloat(sr.querySelector('.sl').value)*F1,sqv=sr.querySelector('.sq').value.trim(),sq=Number(sqv);
     if(sl>0){
@@ -557,6 +577,9 @@ function run(){
     }
   }
   if(!types.length){err.textContent='Enter a section length.';return}
+  var thk=MIT?(parseFloat($('thk').value)||0)*F1:0;
+  if(MIT&&!(thk>0)){err.textContent='Enter the section thickness for 45\u00b0 cuts.';return}
+  SV=MIT==='two'?thk:0;ONE=!!DB.set.oneOff;KEEPV=keep>0?keep:1;
   var stock=Math.max.apply(null,types.map(function(t){return t.len}));
   var items=[],totalQ=0;
   for(var i=0;i<list.children.length;i++){
@@ -565,6 +588,7 @@ function run(){
     if(lv===''||qv===''){err.textContent='Enter both Length and Qty for each piece.';return}
     if(!(l>0)){err.textContent='Piece length must be more than 0.';return}
     if(!(q>=1&&Number.isInteger(q))){err.textContent='Qty must be a whole number, 1 or more.';return}
+    if(MIT&&l<=2*thk+1e-6){err.textContent=fm(l)+' '+u+' is too short for 45\u00b0 cuts on both ends. It must be more than 2 \u00d7 thickness ('+fm(2*thk)+' '+u+').';return}
     if(l>stock+1e-6){err.textContent=fm(l)+' '+u+' is longer than the longest section ('+fm(stock)+' '+u+').';return}
     items.push({len:l,qty:q});totalQ+=q;
   }
@@ -576,7 +600,7 @@ function run(){
   var tp=0,waste=0,keepN=0,keepLen=0,used=0,mat=0,cnt={};
   bars.forEach(function(b){
     tp+=b.cuts.length;mat+=b.stock;cnt[b.stock]=(cnt[b.stock]||0)+1;
-    b.cuts.forEach(function(c){used+=c.len});
+    b.cuts.forEach(function(c,ci){used+=ci?c.len-SV:c.len});
     if(keeps(b)){keepN++;keepLen+=b.rem}else waste+=b.rem;
   });
   var util=Math.round(used/mat*1000)/10;
@@ -587,29 +611,31 @@ function run(){
     (keepN?'<p class="bi"><span class="k">'+keepN+' offcut'+(keepN>1?'s':'')+' worth keeping</span> ('+fm(keepLen)+' '+u+' total)</p>':'')+'</div>';
   var recs=[];
   items.forEach(function(it){
-    var fit=Math.floor((stock+kerf)/(it.len+kerf)+1e-9);
+    var fit=Math.floor((stock-it.len)/(it.len+kerf-SV)+1e-9)+1;
     if(it.qty>fit&&fit>0)h+='<p class="note">'+fm(it.len)+' '+u+' \u00d7 '+it.qty+': only '+fit+' fit on one section, the rest go on the next.</p>';
   });
+  if(MIT)h+='<p class="note">45\u00b0 cuts \u00b7 '+'2 side: flip the section after every cut'+' \u00b7 thickness '+fm(thk)+' '+u+(DB.set.useBlade&&kerf>0?' \u00b7 blade gap '+fm(kerf)+' '+u+' along the section (blade \u00d7 1.41)':'')+'. Piece lengths are the long edge.</p>';
   h+='<div class="bars">';
   bars.forEach(function(b,i){
     var us=0,segs='',st=b.stock;
-    b.cuts.forEach(function(c){us+=c.len;var w=c.len/st*100;segs+='<div class="seg" style="width:'+w+'%" title="'+fm(c.len)+' '+u+'">'+(w>8?fm(c.len):'')+'</div>'});
+    b.cuts.forEach(function(c,ci){var cw=ci?c.len-SV:c.len;us+=cw;var w=cw/st*100;segs+='<div class="seg" style="width:'+w+'%" title="'+fm(c.len)+' '+u+'">'+(w>8?fm(c.len):'')+'</div>'});
     var sw=100-us/st*100,isKeep=keeps(b);
     segs+='<div class="seg '+(isKeep?'r':'s')+'" style="width:'+sw+'%" title="Scrap and cut loss">'+(isKeep&&sw>12?'keep '+fm(b.rem):'')+'</div>';
     var gr=group(b.cuts);
     var g=gr.map(function(x){return '<b class="n">'+fm(x.len)+' \u00d7 '+x.n+'</b>'}).join(' + ');
     var gt=gr.map(function(x){return fm(x.len)+'x'+x.n}).join(' + ');
+    var fl=MIT==='two'&&b.cuts.length>1?'<br><span class="k">\u21bb Flip after each cut \u00b7 saves '+fm(SV)+' '+u+' \u00d7 '+(b.cuts.length-1)+'</span>':'';
     var info=b.rem<=0?'<span class="k">No scrap</span>':(isKeep?'Offcut: <span class="k">'+fm(b.rem)+' '+u+' (keep)</span>':'Scrap: <span class="w">'+fm(b.rem)+' '+u+'</span>');
-    h+='<div class="panel"><div class="bh"><span>Section '+(i+1)+' \u00b7 '+fm(st)+' '+u+'</span><span>'+b.cuts.length+' pcs</span></div><div class="bar">'+segs+'</div><p class="bi">'+g+'<br>'+info+'</p></div>';
+    h+='<div class="panel"><div class="bh"><span>Section '+(i+1)+' \u00b7 '+fm(st)+' '+u+'</span><span>'+b.cuts.length+' pcs</span></div><div class="bar">'+segs+'</div><p class="bi">'+g+'<br>'+info+fl+'</p></div>';
     recs.push({k:st+'|'+gt+'|'+b.rem+'|'+isKeep,st:st,gr:gr,rem:b.rem,keep:isKeep,n:i+1});
   });
   h+='</div>';out.innerHTML=h;
-  var L=['*Section ('+u+')*'];
+  var L=['*Section ('+u+')*'+(MIT?'  45\u00b0 '+'2 side'+' '+fm(thk)+' thick':'')];
   recs.forEach(function(r){
     L.push('*'+r.n+'.  '+fm(r.st)+'  |  '+r.gr.map(function(x){return fm(x.len)+(x.n>1?'x'+x.n:'')}).join(',')+'      '+fm(r.rem)+(r.keep?'keep':'scrap')+'*');
   });
   lastText=L.join('\n\n');
-  lastPlan=recs.map(function(r){return{st:r.st,cuts:bars[r.n-1].cuts.map(function(c){return c.len}),rem:r.rem,keep:r.keep}});
+  lastPlan=recs.map(function(r){return{fl:MIT==='two'?bars[r.n-1].cuts.length-1:0,sv:SV,st:r.st,cuts:bars[r.n-1].cuts.map(function(c){return c.len}),rem:r.rem,keep:r.keep}});
   lastSum=bars.length+' sections \u00b7 '+fm(waste)+' '+u+' waste';lastValid=true;
   clearTimeout(htimer);htimer=setTimeout(pushHist,1500);
 }
@@ -664,7 +690,7 @@ function ckRender(){
     var chips=sc.cuts.map(function(l,j){var k=i+'.'+j,on=!!dn[k];tot++;if(on){c++;cnt++}return '<button class="chip'+(on?' on':'')+'" type="button" data-c="'+k+'" aria-pressed="'+on+'"><i></i>'+fmc(l)+'</button>'}).join('');
     var full=c===n;if(full)sd++;
     var sr=sc.rem>0?(sc.keep?'Offcut (keep): <span class="kp">'+fmc(sc.rem)+' '+u+'</span>':'Scrap: '+fmc(sc.rem)+' '+u):'No scrap';
-    h+='<div class="cs'+(full?' dn':'')+'"><button class="sh" type="button" data-s="'+i+'"><span class="bx"></span><b>Section '+(i+1)+' \u00b7 '+fmc(sc.st)+' '+u+'</b><em>'+c+'/'+n+'</em></button><div class="chips">'+chips+'</div><p class="sc">'+sr+'</p></div>';
+    h+='<div class="cs'+(full?' dn':'')+'"><button class="sh" type="button" data-s="'+i+'"><span class="bx"></span><b>Section '+(i+1)+' \u00b7 '+fmc(sc.st)+' '+u+'</b><em>'+c+'/'+n+'</em></button><div class="chips">'+chips+'</div><p class="sc">'+sr+(sc.fl>0?'<br>\u21bb Flip after each cut ('+sc.fl+' flips, saves '+fmc(sc.sv)+' '+u+' each)':'')+'</p></div>';
   });
   if(tot&&cnt===tot)h+='<p class="alld">\u2713 All sections cut</p>';
   $('ck-b').innerHTML=h;
@@ -673,7 +699,7 @@ function ckRender(){
   $('ck-s').textContent=cnt+' / '+tot+' pieces \u00b7 '+sd+' / '+pl.length+' sections';
   var hh2=ckH();$('ck-undo').disabled=!hh2.u.length;$('ck-redo').disabled=!hh2.r.length;
 }
-function planSig(){return JSON.stringify(lastPlan.map(function(x){return[Math.round(x.st),x.cuts.map(function(c){return Math.round(c)})]}))}
+function planSig(){return JSON.stringify(lastPlan.map(function(x){return[Math.round(x.st),x.cuts.map(function(c){return Math.round(c)}),x.fl||0]}))}
 function ckSync(){
   if($('ck').hidden)return;
   if(!lastPlan){$('ck').hidden=true;return}
@@ -727,7 +753,7 @@ function renderMenu(){
   var cth=themeOf(DB.set.theme);$('mt').textContent=cth?cth[1]:'Auto';
   $('m-theme').innerHTML='<button class="tc'+(cth?'':' on')+'" type="button" data-act="theme" data-v="auto" aria-label="Auto"><div class="tp" style="background:linear-gradient(to bottom right,#f3f4f1 50%,#171817 50%)"><i style="background:#8a8a8a"></i><i style="background:#3f6e52"></i></div><span>Auto</span></button>'+
     TH.map(function(t){return '<button class="tc'+(cth&&cth[0]===t[0]?' on':'')+'" type="button" data-act="theme" data-v="'+t[0]+'" aria-label="'+t[1]+'"><div class="tp" style="background:'+t[3]+'"><i style="background:'+t[4]+'"></i><i style="background:'+t[8]+'"></i></div><span>'+t[1]+'</span></button>'}).join('');
-  $('m-opt').innerHTML=[['useKerf','Cut loss box'],['useKeep','Keep offcut box']].map(function(o){return '<div class="li"><span>'+o[1]+'</span><button class="alt'+(DB.set[o[0]]?' on':'')+'" type="button" data-act="opt" data-o="'+o[0]+'">'+(DB.set[o[0]]?'On':'Off')+'</button></div>'}).join('');
+  $('m-opt').innerHTML=[['useKerf','Cut loss box'],['useKeep','Keep offcut box'],['use45','45\u00b0 cut box'],['useBlade','Blade thickness box'],['oneOff','1 offcut']].map(function(o){return '<div class="li"><span>'+o[1]+'</span><button class="alt'+(DB.set[o[0]]?' on':'')+'" type="button" data-act="opt" data-o="'+o[0]+'">'+(DB.set[o[0]]?'On':'Off')+'</button></div>'}).join('');
   seg('m-unit',UNITS,DB.set.unit,'unit');
   $('m-num').innerHTML=dotsHtml('num',DB.set.num);
   $('m-bar').innerHTML=dotsHtml('bar',DB.set.bar);
@@ -769,7 +795,7 @@ $('ov').addEventListener('click',function(e){
   }
   else if(a==='hload')loadState(DB.hist[i].s);
   else if(a==='col'){DB.set[b.dataset.t]=v;applySettings();persist();renderMenu()}
-  else if(a==='opt'){DB.set[b.dataset.o]=!DB.set[b.dataset.o];applySettings();persist();run();renderMenu()}
+  else if(a==='opt'){DB.set[b.dataset.o]=!DB.set[b.dataset.o];if(b.dataset.o==='use45'&&!DB.set.use45){MIT='';paint45()}applySettings();persist();run();renderMenu()}
   else if(a==='done')closeMenu();
   else if(a==='tut'){closeMenu();openTut()}
   else if(a==='ac')doAC(b);
@@ -808,10 +834,19 @@ function revealQa(){
 }
 function parsePieces(text){
   var out=[];
+  var ord=0;
   String(text).split(/\r?\n/).forEach(function(line){
     line=line.replace(/\u00a0/g,' ').trim();
     if(!line)return;
-    line=line.replace(/^\(?\d+\s*[.):\-]\s+/,'');
+    ord++;
+    /* Strip a leading list number ("1.", "2)", "3 -") only when it is clearly a list number:
+       the line has 3+ numbers (list no. + length + qty), or the number equals this line's position.
+       So "450 - 11" and "870. 2" keep their first number as the length. */
+    var lm=line.match(/^\(?(\d+)\s*([.):\-])\s+(.*)$/);
+    if(lm){
+      var cnt=(line.match(/\d+(?:[.,]\d+)?/g)||[]).length;
+      if(cnt>=3||(+lm[1]===ord&&lm[2]!=='-'))line=lm[3];
+    }
     var n=line.match(/\d+(?:[.,]\d+)?/g);
     if(!n)return;
     n=n.map(function(x){return x.replace(',','.')});
@@ -864,82 +899,85 @@ buildNames();
 run();
 
 /* tutorial: spotlight tour. s = CSS selectors to highlight (badge number = position in list), r = one line per badge */
-var TUT=[
+var TUT0=[
 {e:'👋',t:'Welcome to Smart.Cl',
  p:'Smart.Cl shows you how to cut your pieces from long stock (boards, pipes, bars) with the least waste.<br>This tour <b>points at the real boxes</b> on your screen, so you know exactly what to type and where.',s:[]},
-{e:'📏',t:'Step 1: What you buy',
+{e:'📏',t:'What you buy',
  p:'Fill the highlighted boxes. They describe the <b>long pieces</b> you buy from the shop.',
  s:['#slist .sec > div:nth-child(1)','#slist .sec > div:nth-child(2)','#adds'],
  r:['<b>Length</b> of ONE long piece, for example <b>4880</b>.','<b>Available</b>: how many of it you have. Leave it <b>empty</b> if you can get as many as you want.','<b>+ Section</b>: tap it if you also buy a second length.'],
  x:'Look at the label, for example <b>Length (mm)</b>. Everything you type uses that unit. Change it from ☰ → Units.',
  w:'This is the <b>big</b> piece you cut from, NOT the small pieces you need. Those come in the next step.'},
-{e:'✂️',t:'Step 2: What you need',
+{e:'✂️',t:'What you need',
  p:'Now the pieces you want to cut out of that stock.',
  s:['#list .cut > div:nth-child(1)','#list .cut > div:nth-child(2)','#add'],
  r:['<b>Length</b> of ONE small piece, for example <b>450</b>.','<b>Qty</b>: how many pieces of that length, for example <b>11</b>.','<b>+ Piece</b>: tap it for a different size.'],
  x:'Need 11 pieces of 450? Type <b>450</b> and <b>11</b> in one row. There is no Calculate button, the plan updates by itself.',
  w:'Length is the size of <b>one</b> piece, not the total of all of them (do not type 11 × 450 = 4950).'},
-{e:'⚡',t:'Quick add: type fast',
- p:'Instead of filling Length and Qty box by box, type each piece on <b>one line</b> in the Quick add box.',
+{e:'⚡',t:'Quick add: type or paste',
+ p:'Instead of filling Length and Qty box by box, type or paste each piece on <b>one line</b> in the Quick add box.',
  s:['#qa','#qab'],
- r:['<b>Quick add box</b>: type <b>length, a gap, then how many</b>. One piece per line.','<b>Add</b>: tap it to put every line into the pieces list. The keypad closes by itself.'],
+ r:['<b>Quick add box</b>: type, or <b>paste a list</b>, <b>length then how many</b>, one piece per line. Check the text and fix any number before adding.','<b>Add</b>: tap it to put every line into the pieces list. The keypad closes by itself.'],
  x:'Type <b>870  2</b> for 2 pieces of 870. A list number in front is fine and is ignored: <b>1.  870  2</b> works the same.',
- w:'The first number is the <b>length</b>, the last number is the <b>quantity</b>. Nothing is added until you tap <b>Add</b>.'},
+ w:'The first number is the <b>length</b>, the last number is the <b>quantity</b>. Lines without two numbers are skipped. Nothing is added until you tap <b>Add</b>.'},
 {e:'🔢',t:'Quick add: keypad buttons',
  p:'The number keypad has no space or Enter key, so use these small buttons under the box.',
  s:['#qsp','#qnl','#qbk'],
  r:['<b>Space</b>: puts the gap between length and quantity.','<b>Next line</b>: starts the next piece on a new line.','<b>&#9003;</b>: deletes the last character.'],
  x:'To type 2 pieces: <b>500</b>, tap Space, <b>3</b>, tap Next line, <b>400</b>, tap Space, <b>2</b>, then tap <b>Add</b>.',
  w:'Tap a blank part of the screen to close the keypad. Tap the box again to type more.'},
-{e:'📋',t:'Quick add: paste a list',
- p:'You can paste a list from a message or a sheet. It stays in the box as text so you can fix it before adding.',
- s:['#qa','#qab'],
- r:['<b>Paste</b> your lines into the box. Check them and change any number you need.','<b>Add</b>: tap it when the text looks right.'],
- x:'Pasted lines like <b>870    2</b> or <b>1.    870    2</b> both work. Pasting several values into a Length box also sends them here.',
- w:'Each line needs exactly <b>two</b> numbers (length and quantity), with an optional list number first. Other lines are skipped.'},
-{e:'🪚',t:'Step 3: Cut loss',
- p:'Tell the app how much your blade eats.',
- s:['#wk'],
- r:['<b>Cut loss</b> = thickness of your saw blade. Every cut turns this much material into dust.'],
- x:'Blade is 3 mm thick? Type <b>3</b>. Lose nothing? Type <b>0</b>.',
- w:'It is <b>not</b> a piece length. If you leave it empty the plan thinks no material is lost, so the last piece on a section may not really fit.',
- miss:'This box is switched off. Turn it on from ☰ → Show / hide boxes.'},
-{e:'♻️',t:'Step 4: Keep offcut from',
+{e:'🎛️',t:'Optional boxes',
+ p:'Some boxes are <b>off</b> at the start so the screen stays simple. Turn on only what you need.<br><br><b>Keep offcut box</b>: marks long leftovers as keep.<br><b>Cut loss box</b>: material lost at every cut.<br><b>Blade thickness box</b>: the same, set from your saw blade.<br><b>45° cut box</b>: for mitre cuts.<br><b>1 offcut</b>: tries to leave a keepable leftover on as few long pieces as possible.',
+ s:['#menu'],
+ r:['Open <b>☰ → Show / hide boxes</b>. Tap <b>Off</b> to turn a box <b>On</b>. It shows on the main screen right away.'],
+ w:'A box that is <b>off</b> is ignored by the plan.'},
+{e:'♻️',t:'Optional: Keep offcut from',o:'useKeep',
  p:'Decide which leftovers are worth saving.',
  s:['#wp'],
  r:['<b>Keep offcut from</b>: a leftover at least this long is marked <span class="k">keep</span> (green). A shorter one is <span class="w">scrap</span> (orange).'],
  x:'Type <b>300</b>: every leftover of 300 or more is a keeper.',
- w:'This does <b>not</b> change how pieces are cut. It only decides which leftovers are called "keep".',
- miss:'This box is switched off. Turn it on from ☰ → Show / hide boxes.'},
-{e:'📊',t:'Step 5: Read the result',
+ w:'This does <b>not</b> change how pieces are cut. It only decides which leftovers are called "keep".'},
+{e:'🪚',t:'Optional: Blade thickness',o:'useBlade',
+ p:'Your saw blade eats a little material at every cut. Tell the plan how much, so the pieces really fit.',
+ s:['#wb'],
+ r:['<b>Blade thickness</b>: the thickness of your saw blade. Every cut loses this much.'],
+ x:'Blade is <b>3</b> mm: each cut uses 3 mm, so 10 cuts use 30 mm. With <b>45° cut</b> on, the app makes it longer by itself (blade × 1.41), because a slanted cut is wider along the section.',
+ w:'When Blade thickness is on, the <b>Cut loss</b> box is hidden. Use one of the two, not both.'},
+{e:'📐',t:'Optional: 45° cut',o:'use45',
+ p:'Use this when the ends of your pieces are cut at 45° (mitre).',
+ s:['#m45b','#m45t'],
+ r:['<b>Off / 2 side (flip)</b>: turn the 45° cuts off or on.','<b>Section thickness</b>: the thickness of the stock. It shows when 2 side is on.'],
+ x:'<b>2 side (flip)</b>: you flip the section after each cut, so the next piece shares the 45° cut and you save one thickness at every joint. If <b>Blade thickness</b> is on, the slanted blade gap is added for you.',
+ w:'Piece length is always the <b>long</b> edge of the piece, not the short edge.'},
+{e:'📊',t:'Read the result',
  p:'The plan appears under the form and updates while you type.',
  s:['#out .sum','#out .bars .bar'],
  r:['<b>Summary.</b> <b>Sections</b> = how many long pieces to buy. <b>Pieces</b> = how many cuts. <b>Waste</b> = scrap you throw away. <b>Used</b> = % of material used.','<b>Each bar is ONE long piece.</b> Solid blocks = pieces to cut. <span class="w">Orange stripes</span> = scrap. <span class="k">Green stripes</span> = offcut to keep.'],
  w:'<b>Sections</b> counts the <b>long</b> pieces, not the small ones. A green "keep" offcut is not counted as waste.',
  miss:'Enter your numbers first. The result appears here as soon as the plan is ready.'},
-{e:'🛒',t:'Step 6: What to get',
- p:'Under the summary you see <b>how many long pieces to get</b>, one box for each length.',
+{e:'🛒',t:'What to get',
+ p:'Under the summary you see what to buy.',
  s:['#out .buy'],
  r:['Each box says <b>how many</b> long pieces and <b>which length</b>. Get exactly these from the shop.'],
  x:'<b>4 × 3660 mm</b> and <b>2 × 4880 mm</b> means: get 4 pieces of 3660 and 2 pieces of 4880.',
  w:'These are the <b>long</b> pieces you buy, not the small pieces you cut from them.',
  miss:'Enter your numbers first. The boxes appear as soon as the plan is ready.'},
-{e:'✅',t:'Step 7: Checklist',
+{e:'✅',t:'Checklist',
  p:'Cut with the plan in your hand.',
  s:['#ckb'],
  r:['<b>Checklist</b> opens a tick list of every cut. Tap a piece to tick it, tap a Section title to tick the whole section. Tapped by mistake? Use <b>Undo</b> and <b>Redo</b>.'],
  x:'Inside it, the ☰ button changes text size, font, bold and colors.',
  w:'If you change any number the plan changes too, and your ticks start again.'},
-{e:'📋',t:'Step 8: Copy and Clear',
+{e:'📋',t:'Copy and Clear',
  p:'Two small buttons you will use a lot.',
  s:['#copy','#clear'],
  r:['<b>Copy result</b> copies the plan as text, ready to paste in a message.','<b>Clear</b> removes only the <b>pieces</b>. Your sections and settings stay.']},
-{e:'⚙️',t:'Step 9: The menu',
+{e:'⚙️',t:'The menu',
  p:'Everything else lives behind this button.',
  s:['#menu'],
- r:['<b>☰</b> opens: Units (mm, cm, inches), Themes and Colors, Presets (save a job), History (bring one back) and this Tutorial.<br>Inside History, <b>Clear history</b> deletes the list of old plans. Your current numbers and Presets stay.'],
+ r:['<b>☰</b> opens: Units (mm, cm, inches), Themes and Colors, Show / hide boxes, Presets (save a job), History (bring one back) and this Tutorial.<br>Inside History, <b>Clear history</b> deletes the list of old plans. Your current numbers and Presets stay.'],
  w:'<b>AC</b> at the bottom of the menu clears all numbers. It asks you to tap twice, so you cannot clear by accident. Your numbers are saved in <b>History</b> first. Pressed it by mistake? Open ☰ → History and tap <b>Load</b>.'}
-],tuI=0,tuRaf=0;
+],TUT=[],tuI=0,tuRaf=0;
 function tuEls(){
   var o=[];(TUT[tuI].s||[]).forEach(function(q,i){
     var e=document.querySelector(q);if(!e)return;
@@ -1003,7 +1041,7 @@ function renderTut(){
   tuLay(true);
 }
 function tuSoon(){if(tuRaf||$('tu').hidden)return;tuRaf=requestAnimationFrame(function(){tuRaf=0;tuLay(false)})}
-function openTut(){tuI=0;$('tu').hidden=false;document.body.classList.add('tuon');window.scrollTo(0,0);renderTut();$('tu-nx').focus()}
+function openTut(){TUT=TUT0.filter(function(x){return !x.o||DB.set[x.o]});tuI=0;$('tu').hidden=false;document.body.classList.add('tuon');window.scrollTo(0,0);renderTut();$('tu-nx').focus()}
 function closeTut(){$('tu').hidden=true;document.body.classList.remove('tuon');if(!DB.set.tut){DB.set.tut=1;persist()}}
 $('tu-nx').onclick=function(){if(tuI>=TUT.length-1)closeTut();else{tuI++;renderTut()}};
 $('tu-b').onclick=function(){if(tuI>0){tuI--;renderTut()}};
@@ -1033,21 +1071,9 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='ArrowRight')$('tu-nx').click();
   else if(e.key==='ArrowLeft')$('tu-b').click();
 });
-if(!DB.set.tut)openTut();
-})();
-</script>
-<script>
-(function(){
-  ['slist','list'].forEach(function(id){
-    var box=document.getElementById(id);if(!box)return;
-    var h=document.createElement('div');h.className='rsz';h.setAttribute('role','separator');h.setAttribute('aria-label','Drag to resize list');h.innerHTML='<i></i>';
-    box.parentNode.insertBefore(h,box.nextSibling);
-    var sy=0,sh=0,drag=false;
-    h.addEventListener('pointerdown',function(e){drag=true;sy=e.clientY;sh=box.getBoundingClientRect().height;try{h.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
-    h.addEventListener('pointermove',function(e){if(!drag)return;var n=Math.max(60,sh+(e.clientY-sy));box.style.height=n+'px';box.style.overflowY='auto'});
-    function end(){drag=false}
-    h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
-  });
+function tuAuto(){var h=document.documentElement;if(!DB.set.tut&&$('tu').hidden&&!h.classList.contains('locked'))openTut()}
+tuAuto();
+new MutationObserver(function(){tuAuto()}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 })();
 </script>
 </body>
