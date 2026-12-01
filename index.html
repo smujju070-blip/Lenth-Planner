@@ -37,6 +37,7 @@ input:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--c
 .hd{font-weight:600;font-size:.85rem}
 .x{height:34px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;font-size:1.1rem;cursor:pointer}
 .tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.qkp{display:flex;gap:8px;margin:-2px 0 8px}.qkp button{flex:1;min-height:48px;font-size:1rem;font-weight:600}.qkp #qbk{flex:.6}
 button.alt{padding:7px 10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer}
 button.alt.on{background:var(--cut);color:var(--cut-ink);border-color:var(--cut)}
 .err{color:var(--scrap);font-weight:600;margin:6px 0 0}
@@ -250,7 +251,6 @@ try{if(localStorage.getItem('smartcl-unlocked')!=='1')document.documentElement.c
     <div id="slist"></div>
     <div class="tools"><button class="alt" id="adds" type="button">+ Section</button></div>
     <div class="g2" id="g2" style="margin-top:10px">
-      <div id="wk"><label for="kerf" data-k="kerf" data-u></label><input id="kerf" type="number" inputmode="decimal"></div>
       <div id="wb"><label for="blade" data-k="blade" data-u></label><input id="blade" type="number" inputmode="decimal"></div>
       <div id="wp"><label for="keep" data-k="keep" data-u></label><input id="keep" type="number" inputmode="decimal"></div>
     </div>
@@ -265,10 +265,10 @@ try{if(localStorage.getItem('smartcl-unlocked')!=='1')document.documentElement.c
     </div>
     <div class="hd" style="margin-top:10px" data-k="pieces"></div>
     <div style="display:flex;gap:6px;margin-bottom:8px">
-      <textarea id="qa" rows="3" inputmode="decimal" enterkeyhint="next" placeholder="Paste or type here, edit if needed, then tap Add.  Example: 1.  870  2   or   870  2" autocomplete="off" style="flex:1;min-width:0;font:inherit;font-size:max(16px,1rem);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical"></textarea>
+      <textarea id="qa" rows="1" inputmode="decimal" enterkeyhint="next" placeholder="Paste or type here, edit if needed, then tap Add.  Example: 1.  870  2   or   870  2" autocomplete="off" style="flex:1;min-width:0;font:inherit;font-size:max(16px,1rem);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);resize:vertical;height:44px;min-height:44px"></textarea>
       <button class="alt" id="qab" type="button">Add</button>
     </div>
-    <div class="tools" style="margin:-2px 0 8px">
+    <div class="qkp">
       <button class="alt" id="qsp" type="button">Space</button>
       <button class="alt" id="qnl" type="button">Next line &#8629;</button>
       <button class="alt" id="qbk" type="button">&#9003;</button>
@@ -412,11 +412,11 @@ function dotsHtml(t,cur){
   return '<button class="dot def'+(!cur?' on':'')+'" type="button" data-act="col" data-t="'+t+'" data-v="" aria-label="Default color" title="Default">↺</button>'+
     DOTS.map(function(c){return '<button class="dot'+(cur===c?' on':'')+'" type="button" data-act="col" data-t="'+t+'" data-v="'+c+'" aria-label="Color '+c+'" style="background:'+c+';color:'+(isLight(c)?'#000':'#fff')+'"></button>'}).join('');
 }
-var D={sections:'Sections',slen:'Length',sav:'Available (blank = any)',kerf:'Cut loss',keep:'Keep offcut from',pieces:'Pieces',plen:'Length',pqty:'Qty',rsec:'Sections',rpcs:'Pieces',rwaste:'Waste',rused:'Used',thk:'Section thickness',blade:'Blade thickness'};
-var NAMES=[['sections','Sections title'],['slen','Section length box'],['sav','Section available box'],['kerf','Cut loss box'],['keep','Keep offcut box'],['pieces','Pieces title'],['plen','Piece length box'],['pqty','Piece qty box'],['rsec','Result: sections'],['rpcs','Result: pieces'],['rwaste','Result: waste'],['rused','Result: used']];
+var D={sections:'Sections',slen:'Length',sav:'Available (blank = any)',keep:'Keep offcut from',pieces:'Pieces',plen:'Length',pqty:'Qty',rsec:'Sections',rpcs:'Pieces',rwaste:'Waste',rused:'Used',thk:'Section thickness',blade:'Blade thickness'};
+var NAMES=[['sections','Sections title'],['slen','Section length box'],['sav','Section available box'],['keep','Keep offcut box'],['pieces','Pieces title'],['plen','Piece length box'],['pqty','Piece qty box'],['rsec','Result: sections'],['rpcs','Result: pieces'],['rwaste','Result: waste'],['rused','Result: used']];
 var D0={t:[[4880,'']],k:8,m:300,r:[[450,11]],a:'',w:50};
-var DB={chk:null,ckset:{ts:100,paper:'',tick:'',unit:'',font:'',bold:''},set:{theme:'auto',unit:'mm',ts:100,num:'',bar:'',lab:{},useKerf:false,useKeep:false,use45:false,useBlade:false,oneOff:false,optv:2},cur:null,hist:[],presets:[]};
-try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){DB.set=Object.assign(DB.set,raw.set||{});if((raw.set||{}).optv!==2){DB.set.useKerf=false;DB.set.useKeep=false}DB.set.optv=2;DB.cur=raw.cur||null;DB.chk=raw.chk||null;DB.ckset=Object.assign(DB.ckset,raw.ckset||{});DB.hist=raw.hist||[];DB.presets=raw.presets||[]}}catch(e){}
+var DB={chk:null,ckset:{ts:100,paper:'',tick:'',unit:'',font:'',bold:''},set:{theme:'auto',unit:'mm',ts:100,num:'',bar:'',lab:{},useKeep:false,use45:false,useBlade:false,oneOff:false,optv:2},cur:null,hist:[],presets:[]};
+try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){DB.set=Object.assign(DB.set,raw.set||{});if((raw.set||{}).optv===2&&(raw.set||{}).useKerf)DB.set.useBlade=true;delete DB.set.useKerf;if((raw.set||{}).optv!==2){DB.set.useKeep=false}DB.set.optv=2;DB.cur=raw.cur||null;DB.chk=raw.chk||null;DB.ckset=Object.assign(DB.ckset,raw.ckset||{});DB.hist=raw.hist||[];DB.presets=raw.presets||[]}}catch(e){}
 var list=$('list'),slist=$('slist'),out=$('out'),err=$('err'),lastText='',lastSum='',lastPlan=null,lastValid=false,timer=null,htimer=null;
 
 function persist(){try{DB.cur=getState();localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
@@ -446,8 +446,8 @@ function applySettings(){
 }
 function vis(){
   var S=DB.set;
-  $('wk').style.display=S.useKerf&&!S.useBlade?'':'none';$('wb').style.display=S.useBlade?'':'none';$('wp').style.display=S.useKeep?'':'none';
-  $('g2').style.display=(S.useKerf||S.useBlade||S.useKeep)?'':'none';
+  $('wb').style.display=S.useBlade?'':'none';$('wp').style.display=S.useKeep?'':'none';
+  $('g2').style.display=(S.useBlade||S.useKeep)?'':'none';
   $('m45').style.display=S.use45?'':'none';
 }
 function setFav(){
@@ -483,15 +483,15 @@ function addRow(len,qty,noFocus){
 function getState(){
   return{
     t:[].map.call(slist.children,function(r){return[mmv(r.querySelector('.sl').value),r.querySelector('.sq').value]}),
-    k:kmv($('kerf').value),m:kmv($('keep').value),b:kmv($('blade').value),a:MIT,w:kmv($('thk').value),
+    m:kmv($('keep').value),b:kmv($('blade').value),a:MIT,w:kmv($('thk').value),
     r:[].map.call(list.children,function(r){return[mmv(r.querySelector('.len').value),r.querySelector('.qty').value]})
   };
 }
 function setState(s){
   slist.innerHTML='';list.innerHTML='';
   (s.t&&s.t.length?s.t:D0.t).forEach(function(t){addSec(dsp(t[0]),t[1],true)});
-  $('kerf').value=dsp(s.k);$('keep').value=dsp(s.m);
-  $('blade').value=dsp(s.b);MIT=DB.set.use45?(s.a||''):'';if(s.a&&!DB.set.use45){DB.set.use45=true;MIT=s.a}if(MIT==='one')MIT='two';vis();$('thk').value=dsp(s.w===undefined||s.w===''?50:s.w);paint45();
+  $('keep').value=dsp(s.m);
+  $('blade').value=dsp(s.b!==undefined&&s.b!==''?s.b:s.k);MIT=DB.set.use45?(s.a||''):'';if(s.a&&!DB.set.use45){DB.set.use45=true;MIT=s.a}if(MIT==='one')MIT='two';vis();$('thk').value=dsp(s.w===undefined||s.w===''?50:s.w);paint45();
   (s.r&&s.r.length?s.r:[['','']]).forEach(function(r){addRow(dsp(r[0]),r[1],true)});
   applyLabels();
 }
@@ -565,10 +565,9 @@ function group(cuts){
 function run(){
   err.textContent='';out.innerHTML='';lastText='';lastSum='';lastValid=false;lastPlan=null;persist();
   var u=U(),F1=F[u];
-  if(DB.set.useKerf&&parseFloat($('kerf').value)<0){err.textContent='Cut loss cannot be negative. Use 0 if you lose nothing.';return}
   if(DB.set.useKeep&&parseFloat($('keep').value)<0){err.textContent='Keep offcut from cannot be negative.';return}
   if(DB.set.useBlade&&parseFloat($('blade').value)<0){err.textContent='Blade thickness cannot be negative.';return}
-  var kerf=DB.set.useBlade?(parseFloat($('blade').value)||0)*F1*(MIT?Math.SQRT2:1):(DB.set.useKerf?(parseFloat($('kerf').value)||0)*F1:0),keep=DB.set.useKeep?(parseFloat($('keep').value)||0)*F1:0,types=[];
+  var kerf=DB.set.useBlade?(parseFloat($('blade').value)||0)*F1*(MIT?Math.SQRT2:1):0,keep=DB.set.useKeep?(parseFloat($('keep').value)||0)*F1:0,types=[];
   for(var s=0;s<slist.children.length;s++){
     var sr=slist.children[s],sl=parseFloat(sr.querySelector('.sl').value)*F1,sqv=sr.querySelector('.sq').value.trim(),sq=Number(sqv);
     if(sl>0){
@@ -603,7 +602,8 @@ function run(){
   }
   if(totalQ>3000){err.textContent='Too many pieces ('+totalQ+'). The limit is 3000.';return}
   if(!items.length)return;
-  var bars=plan(types,kerf,items);
+  var ptypes=MAXN?types.map(function(t){return{len:t.len,qty:t.qty===Infinity?1:t.qty}}):types;
+  var bars=plan(ptypes,kerf,items);
   if(!bars){err.textContent='Not enough sections available for these pieces.';return}
   var keeps=function(b){return keep>0&&b.rem>0&&b.rem>=keep-1e-6};
   var tp=0,waste=0,keepN=0,keepLen=0,used=0,mat=0,cnt={};
@@ -763,7 +763,7 @@ function renderMenu(){
   var cth=themeOf(DB.set.theme);$('mt').textContent=cth?cth[1]:'Auto';
   $('m-theme').innerHTML='<button class="tc'+(cth?'':' on')+'" type="button" data-act="theme" data-v="auto" aria-label="Auto"><div class="tp" style="background:linear-gradient(to bottom right,#f3f4f1 50%,#171817 50%)"><i style="background:#8a8a8a"></i><i style="background:#3f6e52"></i></div><span>Auto</span></button>'+
     TH.map(function(t){return '<button class="tc'+(cth&&cth[0]===t[0]?' on':'')+'" type="button" data-act="theme" data-v="'+t[0]+'" aria-label="'+t[1]+'"><div class="tp" style="background:'+t[3]+'"><i style="background:'+t[4]+'"></i><i style="background:'+t[8]+'"></i></div><span>'+t[1]+'</span></button>'}).join('');
-  $('m-opt').innerHTML=[['useKerf','Cut loss box'],['useKeep','Keep offcut box'],['use45','45\u00b0 cut box'],['useBlade','Blade thickness box'],['oneOff','1 offcut']].map(function(o){return '<div class="li"><span>'+o[1]+'</span><button class="alt'+(DB.set[o[0]]?' on':'')+'" type="button" data-act="opt" data-o="'+o[0]+'">'+(DB.set[o[0]]?'On':'Off')+'</button></div>'}).join('');
+  $('m-opt').innerHTML=[['useKeep','Keep offcut box'],['use45','45\u00b0 cut box'],['useBlade','Blade thickness box'],['oneOff','1 offcut']].map(function(o){return '<div class="li"><span>'+o[1]+'</span><button class="alt'+(DB.set[o[0]]?' on':'')+'" type="button" data-act="opt" data-o="'+o[0]+'">'+(DB.set[o[0]]?'On':'Off')+'</button></div>'}).join('');
   seg('m-unit',UNITS,DB.set.unit,'unit');
   $('m-num').innerHTML=dotsHtml('num',DB.set.num);
   $('m-bar').innerHTML=dotsHtml('bar',DB.set.bar);
@@ -937,7 +937,7 @@ var TUT0=[
  x:'To type 2 pieces: <b>500</b>, tap Space, <b>3</b>, tap Next line, <b>400</b>, tap Space, <b>2</b>, then tap <b>Add</b>.',
  w:'Tap a blank part of the screen to close the keypad. Tap the box again to type more.'},
 {e:'🎛️',t:'Optional boxes',
- p:'Some boxes are <b>off</b> at the start so the screen stays simple. Turn on only what you need.<br><br><b>Keep offcut box</b>: marks long leftovers as keep.<br><b>Cut loss box</b>: material lost at every cut.<br><b>Blade thickness box</b>: the same, set from your saw blade.<br><b>45° cut box</b>: for mitre cuts.<br><b>1 offcut</b>: tries to leave a keepable leftover on as few long pieces as possible.',
+ p:'Some boxes are <b>off</b> at the start so the screen stays simple. Turn on only what you need.<br><br><b>Keep offcut box</b>: marks long leftovers as keep.<br><b>Blade thickness box</b>: material lost at every cut, set from your saw blade.<br><b>45° cut box</b>: for mitre cuts.',
  s:['#menu'],
  r:['Open <b>☰ → Show / hide boxes</b>. Tap <b>Off</b> to turn a box <b>On</b>. It shows on the main screen right away.'],
  w:'A box that is <b>off</b> is ignored by the plan.'},
@@ -951,8 +951,7 @@ var TUT0=[
  p:'Your saw blade eats a little material at every cut. Tell the plan how much, so the pieces really fit.',
  s:['#wb'],
  r:['<b>Blade thickness</b>: the thickness of your saw blade. Every cut loses this much.'],
- x:'Blade is <b>3</b> mm: each cut uses 3 mm, so 10 cuts use 30 mm. With <b>45° cut</b> on, the app makes it longer by itself (blade × 1.41), because a slanted cut is wider along the section.',
- w:'When Blade thickness is on, the <b>Cut loss</b> box is hidden. Use one of the two, not both.'},
+ x:'Blade is <b>3</b> mm: each cut uses 3 mm, so 10 cuts use 30 mm. With <b>45° cut</b> on, the app makes it longer by itself (blade × 1.41), because a slanted cut is wider along the section.'},
 {e:'📐',t:'Optional: 45° cut',o:'use45',
  p:'Use this when the ends of your pieces are cut at 45° (mitre).',
  s:['#m45b','#m45t'],
