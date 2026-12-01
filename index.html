@@ -581,10 +581,19 @@ function run(){
   if(MIT&&!(thk>0)){err.textContent='Enter the section thickness for 45\u00b0 cuts.';return}
   SV=MIT==='two'?thk:0;ONE=!!DB.set.oneOff;KEEPV=keep>0?keep:1;
   var stock=Math.max.apply(null,types.map(function(t){return t.len}));
-  var items=[],totalQ=0;
+  var items=[],totalQ=0,MAXN=0,filled=0;
+  for(var z=0;z<list.children.length;z++){var zr=list.children[z];if(zr.querySelector('.len').value.trim()!==''||zr.querySelector('.qty').value.trim()!=='')filled++}
   for(var i=0;i<list.children.length;i++){
     var r=list.children[i],lv=r.querySelector('.len').value.trim(),qv=r.querySelector('.qty').value.trim(),l=parseFloat(lv)*F1,q=Number(qv);
     if(lv===''&&qv==='')continue;
+    if(lv!==''&&qv===''&&filled===1){
+      if(!(l>0)){err.textContent='Piece length must be more than 0.';return}
+      if(MIT&&l<=2*thk+1e-6){err.textContent=fm(l)+' '+u+' is too short for 45\u00b0 cuts on both ends. It must be more than 2 \u00d7 thickness ('+fm(2*thk)+' '+u+').';return}
+      var mq=0;
+      types.forEach(function(t){if(t.len>=l-1e-6)mq+=(t.qty===Infinity?1:t.qty)*(Math.floor((t.len-l)/(l+kerf-SV)+1e-9)+1)});
+      if(mq<1){err.textContent=fm(l)+' '+u+' is longer than the longest section ('+fm(stock)+' '+u+').';return}
+      q=mq;MAXN=mq;qv=String(mq);
+    }
     if(lv===''||qv===''){err.textContent='Enter both Length and Qty for each piece.';return}
     if(!(l>0)){err.textContent='Piece length must be more than 0.';return}
     if(!(q>=1&&Number.isInteger(q))){err.textContent='Qty must be a whole number, 1 or more.';return}
@@ -604,15 +613,16 @@ function run(){
     if(keeps(b)){keepN++;keepLen+=b.rem}else waste+=b.rem;
   });
   var util=Math.round(used/mat*1000)/10;
-  var brk='<div class="buy">'+Object.keys(cnt).map(function(k){return '<div><b>'+cnt[k]+' \u00d7</b><strong>'+fm(+k)+' '+u+'</strong><span>you need</span></div>'}).join('')+'</div>';
+  var brk='<div class="buy">'+Object.keys(cnt).map(function(k){return '<div><b>'+cnt[k]+' \u00d7</b><strong>'+fm(+k)+' '+u+'</strong><span>'+(MAXN?'you use':'you need')+'</span></div>'}).join('')+'</div>';
   var h='<div class="panel"><div class="sum"><div><b>'+bars.length+'</b><span>'+esc(lab('rsec'))+'</span></div><div><b>'+tp+'</b><span>'+esc(lab('rpcs'))+'</span></div>'+
     '<div><b>'+fm(waste)+'</b><span>'+esc(lab('rwaste'))+' ('+u+')</span></div><div><b>'+util+'%</b><span>'+esc(lab('rused'))+'</span></div></div>'+
     brk+
     (keepN?'<p class="bi"><span class="k">'+keepN+' offcut'+(keepN>1?'s':'')+' worth keeping</span> ('+fm(keepLen)+' '+u+' total)</p>':'')+'</div>';
   var recs=[];
+  if(MAXN)h+='<div class="panel"><div class="sum" style="grid-template-columns:1fr"><div><b>'+MAXN+' \u00d7 '+fm(items[0].len)+' '+u+'</b><span>can be cut from '+(bars.length>1?'these '+bars.length+' sections':'this section')+(MIT?' (45\u00b0 2 side)':'')+'</span></div></div></div>';
   items.forEach(function(it){
     var fit=Math.floor((stock-it.len)/(it.len+kerf-SV)+1e-9)+1;
-    if(it.qty>fit&&fit>0)h+='<p class="note">'+fm(it.len)+' '+u+' \u00d7 '+it.qty+': only '+fit+' fit on one section, the rest go on the next.</p>';
+    if(!MAXN&&it.qty>fit&&fit>0)h+='<p class="note">'+fm(it.len)+' '+u+' \u00d7 '+it.qty+': only '+fit+' fit on one section, the rest go on the next.</p>';
   });
   if(MIT)h+='<p class="note">45\u00b0 cuts \u00b7 '+'2 side: flip the section after every cut'+' \u00b7 thickness '+fm(thk)+' '+u+(DB.set.useBlade&&kerf>0?' \u00b7 blade gap '+fm(kerf)+' '+u+' along the section (blade \u00d7 1.41)':'')+'. Piece lengths are the long edge.</p>';
   h+='<div class="bars">';
@@ -911,7 +921,7 @@ var TUT0=[
 {e:'✂️',t:'What you need',
  p:'Now the pieces you want to cut out of that stock.',
  s:['#list .cut > div:nth-child(1)','#list .cut > div:nth-child(2)','#add'],
- r:['<b>Length</b> of ONE small piece, for example <b>450</b>.','<b>Qty</b>: how many pieces of that length, for example <b>11</b>.','<b>+ Piece</b>: tap it for a different size.'],
+ r:['<b>Length</b> of ONE small piece, for example <b>450</b>.','<b>Qty</b>: how many pieces of that length, for example <b>11</b>.','<b>+ Piece</b>: tap it for a different size.','<b>Qty empty?</b> Type only the Length and the app shows how many of that piece you can cut from your section.'],
  x:'Need 11 pieces of 450? Type <b>450</b> and <b>11</b> in one row. There is no Calculate button, the plan updates by itself.',
  w:'Length is the size of <b>one</b> piece, not the total of all of them (do not type 11 × 450 = 4950).'},
 {e:'⚡',t:'Quick add: type or paste',
