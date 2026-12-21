@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name=viewport content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Smart.Cl</title>
 <meta name="application-name" content="Smart.Cl">
 <meta name="apple-mobile-web-app-title" content="Smart.Cl">
@@ -177,7 +177,7 @@ html.locked #lk{display:flex;position:fixed;inset:0;z-index:9999;align-items:cen
 <script>
 try{if(localStorage.getItem('smartcl-unlocked')!=='1')document.documentElement.classList.add('locked')}catch(e){document.documentElement.classList.add('locked')}
 </script>
-</head>
+<style>input,textarea,select{font-size:max(16px,1em)!important}html,body,#ov,#ov *{touch-action:pan-x pan-y}</style></head>
 <body>
 <div id="lk" role="dialog" aria-modal="true" aria-label="Authenticator code">
   <div class="box">
@@ -338,6 +338,7 @@ try{if(localStorage.getItem('smartcl-unlocked')!=='1')document.documentElement.c
       <button class="mi" type="button" data-go="opts"><span class="ic">⚙️</span>Show / hide boxes</button>
       <button class="mi" type="button" data-go="colors"><span class="ic">🎨</span>Colors</button>
       <button class="mi" type="button" data-go="theme"><span class="ic">🎭</span>Theme · <span id="mt"></span></button>
+      <button class="mi" type="button" data-go="backup"><span class="ic">🛟</span>Backup/Share <span id="bdue"></span></button>
       <button class="mi" type="button" data-act="tut"><span class="ic">🎓</span>Tutorial</button>
       <button class="mi ac" type="button" data-act="ac">AC</button>
     </div>
@@ -360,6 +361,22 @@ try{if(localStorage.getItem('smartcl-unlocked')!=='1')document.documentElement.c
       <div id="m-his"></div>
       <div class="row"><button class="alt" id="hclr" type="button">Clear history</button></div>
       <div class="row" id="hask" hidden style="flex-wrap:wrap;gap:6px;align-items:center"><span style="flex:1 1 100%;font-weight:600">Clear all history?</span><button class="alt" id="hyes" type="button">Yes, clear</button><button class="alt" id="hno" type="button">Cancel</button></div>
+    </div>
+    <div class="vw" id="v-backup" hidden>
+      <div class="vh"><button class="alt" type="button" data-go="main">‹ Back</button><b>Backup/Share</b></div>
+      <p class="mut" id="blast"></p>
+      <p><b>💾 Save my data</b></p>
+      <div class="row"><input id="bname" type="text" maxlength="60" aria-label="Backup file name" style="flex:1;min-width:0"><button class="alt" id="bsave" type="button">Save backup</button></div>
+      <p><b>♻️ Get my data back</b></p>
+      <div class="row"><button class="alt" id="brestore" type="button">Restore backup</button></div>
+      <div class="row" id="bask" hidden style="flex-wrap:wrap;gap:6px"><span id="basktext" style="flex:1 1 100%;font-weight:600"></span><button class="alt" id="byes" type="button">Yes, restore</button><button class="alt" id="bno" type="button">Cancel</button></div>
+      <details><summary>Problem saving? Tap here</summary>
+        <div class="row" style="flex-wrap:wrap;gap:6px"><button class="alt" id="bdl" type="button">Download file</button><button class="alt" id="bcopy" type="button">Copy backup as text</button></div>
+        <textarea id="ptext" rows="4" placeholder="Paste the backup text here" aria-label="Backup text" style="width:100%;box-sizing:border-box"></textarea>
+        <button class="alt" id="pgo" type="button">Restore this text</button>
+      </details>
+      <input type="file" id="bfile" accept=".json,application/json" hidden>
+      <p class="mut" id="bnote" role="status"></p>
     </div>
     <div class="vw" id="v-units" hidden>
       <div class="vh"><button class="alt" type="button" data-go="main">‹ Back</button><b>Units</b></div>
@@ -419,7 +436,8 @@ var DB={chk:null,ckset:{ts:100,paper:'',tick:'',unit:'',font:'',bold:''},set:{th
 try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){DB.set=Object.assign(DB.set,raw.set||{});if((raw.set||{}).optv===2&&(raw.set||{}).useKerf)DB.set.useBlade=true;delete DB.set.useKerf;if((raw.set||{}).optv!==2){DB.set.useKeep=false}DB.set.optv=2;DB.cur=raw.cur||null;DB.chk=raw.chk||null;DB.ckset=Object.assign(DB.ckset,raw.ckset||{});DB.hist=raw.hist||[];DB.presets=raw.presets||[]}}catch(e){}
 var list=$('list'),slist=$('slist'),out=$('out'),err=$('err'),lastText='',lastSum='',lastPlan=null,lastValid=false,timer=null,htimer=null;
 
-function persist(){try{DB.cur=getState();localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+var restoring=false;
+function persist(){if(restoring)return;try{DB.cur=getState();localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function U(){return DB.set.unit}
 function lab(k){return DB.set.lab[k]||D[k]}
@@ -647,20 +665,20 @@ function run(){
   lastText=L.join('\n\n');
   lastPlan=recs.map(function(r){return{fl:MIT==='two'?bars[r.n-1].cuts.length-1:0,sv:SV,st:r.st,cuts:bars[r.n-1].cuts.map(function(c){return c.len}),rem:r.rem,keep:r.keep}});
   lastSum=bars.length+' sections \u00b7 '+fm(waste)+' '+u+' waste';lastValid=true;
-  clearTimeout(htimer);htimer=setTimeout(pushHist,1500);
+  clearTimeout(htimer);htimer=setTimeout(pushHist,7000);
 }
 function pushHist(){
   if(!lastValid)return;
   var s=getState(),j=JSON.stringify(s);
   if(DB.hist[0]&&JSON.stringify(DB.hist[0].s)===j)return;
-  DB.hist.unshift({ts:Date.now(),s:s,sum:lastSum});DB.hist=DB.hist.slice(0,20);persist();
+  DB.hist.unshift({ts:Date.now(),s:s,sum:lastSum});DB.hist=trimH(DB.hist);persist();
 }
 function backup(tag){
   var s=getState(),j=JSON.stringify(s);
   if(!s.r.some(function(x){return x[0]!==''||x[1]!==''}))return;
   if(DB.hist[0]&&JSON.stringify(DB.hist[0].s)===j)return;
   DB.hist.unshift({ts:Date.now(),s:s,sum:lastValid&&lastSum?lastSum:'Not finished',tag:tag});
-  DB.hist=DB.hist.slice(0,20);persist();
+  DB.hist=trimH(DB.hist);persist();
 }
 function queue(){clearTimeout(timer);timer=setTimeout(run,120)}
 
@@ -759,6 +777,7 @@ function seg(id,opts,cur,act){
   $(id).innerHTML=opts.map(function(o){return '<button class="alt'+(cur===o[0]?' on':'')+'" type="button" data-act="'+act+'" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('');
 }
 function renderMenu(){
+  dueMark();
   $('mu').textContent=U();
   var cth=themeOf(DB.set.theme);$('mt').textContent=cth?cth[1]:'Auto';
   $('m-theme').innerHTML='<button class="tc'+(cth?'':' on')+'" type="button" data-act="theme" data-v="auto" aria-label="Auto"><div class="tp" style="background:linear-gradient(to bottom right,#f3f4f1 50%,#171817 50%)"><i style="background:#8a8a8a"></i><i style="background:#3f6e52"></i></div><span>Auto</span></button>'+
@@ -772,7 +791,7 @@ function renderMenu(){
     return '<div class="li"><span>'+esc(p.name)+'</span><button class="alt" type="button" data-act="pload" data-i="'+i+'">Load</button><button class="alt" type="button" data-act="pdel" data-i="'+i+'" aria-label="Delete preset">\u00d7</button></div>'}).join(''):'<p class="mut">No presets yet. Save the current numbers with a name.</p>';
   $('m-his').innerHTML=DB.hist.length?DB.hist.map(function(h,i){
     var t=new Date(h.ts).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
-    return '<div class="li"><span>'+esc(t)+' \u00b7 '+(h.tag?'<b>'+esc(h.tag)+'</b> \u00b7 ':'')+esc(h.sum||'')+'</span><button class="alt" type="button" data-act="hload" data-i="'+i+'">Load</button></div>'}).join(''):'<p class="mut">Calculations appear here after you stop typing.</p>';
+    return '<div class="li"><span>'+esc(t)+' \u00b7 '+(h.r?'Restored · ':'')+(h.tag?'<b>'+esc(h.tag)+'</b> \u00b7 ':'')+esc(h.sum||'')+'</span><button class="alt" type="button" data-act="hload" data-i="'+i+'">Load</button></div>'}).join(''):'<p class="mut">Calculations appear here after you stop typing.</p>';
 }
 function buildNames(){
   $('m-names').innerHTML=NAMES.map(function(n){
@@ -827,6 +846,51 @@ $('psave').onclick=function(){
 function hAsk(on){$('hask').hidden=!on;$('hclr').parentNode.hidden=on}
 $('hclr').onclick=function(){hAsk(true);$('hno').focus()};
 $('hno').onclick=function(){hAsk(false);$('hclr').focus()};
+
+/* backup and restore */
+var APP_ID='Smart.CL.Length',APP_SIG='length-7b2d9f14-c6a8-4e35-9d02-51af3c7e8b60',LB='smartclLengthLastBackup';
+function trimH(a){return a.filter(function(h){return !h.r}).slice(0,100).concat(a.filter(function(h){return h.r}))}
+function bn(t){$('bnote').textContent=t}
+function lastB(){try{return +localStorage.getItem(LB)||0}catch(e){return 0}}
+function defName(){var d=new Date();return 'LengthBack '+d.getDate()+'-'+(d.getMonth()+1)+'-'+d.getFullYear()}
+function dueMark(){var t=lastB();$('bdue').textContent=(DB.hist.length||DB.presets.length)&&(!t||Date.now()-t>6048e5)?'⚠️ due':'';
+  $('blast').textContent=t?'Last backup: '+new Date(t).toLocaleString():'No backup yet.';if(!$('bname').value)$('bname').value=defName()}
+function backupFile(){persist();var n=$('bname').value.replace(/\.json$/i,'').replace(/[\\\/:*?"<>|]/g,'-').trim()||defName();
+  return new File([JSON.stringify({app:APP_ID,sig:APP_SIG,format:1,date:new Date().toISOString(),data:DB})],n+'.json',{type:'application/json'})}
+function done(t){try{localStorage.setItem(LB,Date.now())}catch(e){}dueMark();bn(t)}
+function download(f){var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},15000)}
+$('bsave').onclick=async function(){
+  var f=backupFile();
+  try{if(window.showSaveFilePicker){var h=await showSaveFilePicker({suggestedName:f.name});var w=await h.createWritable();await w.write(f);await w.close();return done('Backup saved: '+h.name)}}catch(e){if(e.name==='AbortError')return}
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return done('Backup sent. If you chose Save to Files, it is saved.')}}catch(e){if(e.name==='AbortError')return}
+  try{download(f);done('Backup downloaded. Look in Downloads or Files.')}catch(e){bn('Saving did not work. Try Copy backup as text.')}
+};
+$('bdl').onclick=function(){download(backupFile());done('Backup downloaded. Look in Downloads or Files.')};
+$('bcopy').onclick=async function(){try{await navigator.clipboard.writeText(await backupFile().text());done('Backup text copied. Paste it somewhere safe.')}catch(e){bn('Copy was blocked by the browser.')}};
+var pending=null;
+function readBackup(text){
+  var b;try{b=JSON.parse(text)}catch(e){b=null}
+  $('bask').hidden=true;pending=null;
+  var d=b&&b.data;
+  if(!b||b.app!==APP_ID||b.sig!==APP_SIG||!d||!d.set||!Array.isArray(d.hist)||!Array.isArray(d.presets))return bn('This is not a backup from this app. Nothing was changed.');
+  pending=d;bn('');
+  $('basktext').textContent='Restore '+d.hist.length+' history and '+d.presets.length+' presets? Yours stay. Current numbers and settings are replaced.';
+  $('bask').hidden=false;
+}
+function merge(mine,theirs,key){var have={};mine.forEach(function(x){have[key(x)]=1});
+  return mine.concat(theirs.filter(function(x){var k=key(x);if(have[k])return false;have[k]=1;x.r=1;return true}))}
+$('byes').onclick=function(){
+  if(!pending)return;var d=pending;
+  try{clearTimeout(htimer);clearTimeout(timer);
+    var n={set:d.set,cur:d.cur,chk:d.chk,ckset:d.ckset,hist:merge(DB.hist,d.hist,function(h){return JSON.stringify(h.s)}),
+      presets:merge(DB.presets,d.presets,function(p){var c=Object.assign({},p);delete c.r;return JSON.stringify(c)})};
+    localStorage.setItem(KEY,JSON.stringify(n));restoring=true;bn('Backup restored. Reloading...');setTimeout(function(){location.reload()},400);
+  }catch(e){bn('Could not restore. The phone storage may be full.')}
+};
+$('bno').onclick=function(){pending=null;$('bask').hidden=true};
+$('brestore').onclick=function(){$('bfile').click()};
+$('bfile').onchange=async function(e){var f=e.target.files[0];e.target.value='';if(f)readBackup(await f.text())};
+$('pgo').onclick=function(){readBackup($('ptext').value.trim())};
 $('hyes').onclick=function(){DB.hist=[];persist();hAsk(false);renderMenu()};
 
 document.addEventListener('input',function(e){if(e.target.closest('#ov'))return;queue()});
@@ -1085,5 +1149,5 @@ tuAuto();
 new MutationObserver(function(){tuAuto()}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 })();
 </script>
-</body>
+<script>['gesturestart','gesturechange'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});</script></body>
 </html>
