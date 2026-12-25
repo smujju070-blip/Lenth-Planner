@@ -480,7 +480,7 @@ function dotsHtml(t,cur){
 var D={sections:'Sections',slen:'Length',sav:'Available (blank = any)',keep:'Keep offcut from',pieces:'Pieces',plen:'Length',pqty:'Qty',rsec:'Sections',rpcs:'Pieces',rwaste:'Waste',rused:'Used',thk:'Section thickness',blade:'Blade thickness'};
 var NAMES=[['sections','Sections title'],['slen','Section length box'],['sav','Section available box'],['keep','Keep offcut box'],['pieces','Pieces title'],['plen','Piece length box'],['pqty','Piece qty box'],['rsec','Result: sections'],['rpcs','Result: pieces'],['rwaste','Result: waste'],['rused','Result: used']];
 var D0={t:[[4880,'']],k:8,m:300,r:[[450,11]],a:'',w:50};
-var DB={chk:null,ckset:{ts:100,paper:'',tick:'',unit:'',font:'',bold:''},set:{theme:'auto',unit:'mm',ts:100,num:'',bar:'',lab:{},useKeep:false,use45:false,useBlade:false,oneOff:false,useDouble:false,useQuick:false,optv:2},cur:null,hist:[],presets:[]};
+var DB={chk:null,ckset:{ts:100,paper:'',tick:'',unit:'',font:'',bold:''},set:{theme:'auto',unit:'mm',ts:100,num:'',bar:'',lab:{},useKeep:false,use45:false,useBlade:false,oneOff:false,useDouble:false,useTriple:false,useQuick:false,optv:2},cur:null,hist:[],presets:[]};
 try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){DB.set=Object.assign(DB.set,raw.set||{});if((raw.set||{}).optv===2&&(raw.set||{}).useKerf)DB.set.useBlade=true;delete DB.set.useKerf;if((raw.set||{}).optv!==2){DB.set.useKeep=false}DB.set.optv=2;DB.cur=raw.cur||null;DB.chk=raw.chk||null;DB.ckset=Object.assign(DB.ckset,raw.ckset||{});DB.hist=raw.hist||[];DB.presets=raw.presets||[]}}catch(e){}
 var list=$('list'),slist=$('slist'),out=$('out'),err=$('err'),lastText='',lastSum='',lastPlan=null,lastMiss=null,lastValid=false,timer=null,htimer=null;
 
@@ -703,15 +703,22 @@ function run(){
     if(!MAXN&&it.qty>fit&&fit>0)h+='<p class="note">'+fm(it.len)+' '+u+' \u00d7 '+it.qty+': only '+fit+' fit on one section, the rest go on the next.</p>';
   });
   if(MIT)h+='<p class="note">45\u00b0 cuts \u00b7 '+'2 side: flip the section after every cut'+' \u00b7 thickness '+fm(thk)+' '+u+(DB.set.useBlade&&kerf>0?' \u00b7 blade gap '+fm(kerf)+' '+u+' along the section (blade \u00d7 1.41)':'')+'. Piece lengths are the long edge.</p>';
-  var pr={};
-  if(DB.set.useDouble){
+  var pr={},fo={};
+  if(DB.set.useDouble||DB.set.useTriple){
     var sg=function(b){return b.stock+'|'+b.cuts.map(function(c){return c.len}).join(',')+'|'+b.rem},nb=[],tk={};
-    bars.forEach(function(b,i){if(tk[i])return;tk[i]=1;nb.push(b);for(var j=i+1;j<bars.length;j++){if(!tk[j]&&sg(bars[j])===sg(b)){tk[j]=1;nb.push(bars[j]);pr[nb.length-2]=1;break}}});
+    var sizes=[];if(DB.set.useTriple)sizes.push(3);if(DB.set.useDouble)sizes.push(2);
+    bars.forEach(function(b,i){
+      if(tk[i])return;
+      var same=[];for(var j=i;j<bars.length;j++)if(!tk[j]&&sg(bars[j])===sg(b))same.push(j);
+      var k=sizes.filter(function(n){return same.length>=n})[0]||1,at=nb.length;
+      for(var m=0;m<k;m++){tk[same[m]]=1;nb.push(bars[same[m]]);if(m)fo[at+m]=1}
+      if(k>1)pr[at]=k;
+    });
     nb.miss=bars.miss;bars=nb;
   }
   h+='<div class="bars">';
   bars.forEach(function(b,i){
-    var first=!!pr[i],second=i>0&&!!pr[i-1];
+    var gn=pr[i]||1,first=gn>1,second=!!fo[i];
     var us=0,segs='',st=b.stock;
     b.cuts.forEach(function(c,ci){var cw=ci?c.len-SV:c.len;us+=cw;var w=cw/st*100;segs+='<div class="seg" style="width:'+w+'%" title="'+fm(c.len)+' '+u+'">'+(w>8?fm(c.len):'')+'</div>'});
     var sw=100-us/st*100,isKeep=keeps(b);
@@ -721,20 +728,20 @@ function run(){
     var gt=gr.map(function(x){return fm(x.len)+'x'+x.n}).join(' + ');
     var fl=MIT==='two'&&b.cuts.length>1?'<br><span class="k">\u21bb Flip after each cut \u00b7 saves '+fm(SV)+' '+u+' \u00d7 '+(b.cuts.length-1)+'</span>':'';
     var info=b.rem<=0?'<span class="k">No scrap</span>':(isKeep?'Offcut: <span class="k">'+fm(b.rem)+' '+u+' (keep)</span>':'Scrap: <span class="w">'+fm(b.rem)+' '+u+'</span>');
-    if(!second)h+='<div class="panel"><div class="bh"><span>Section '+(i+1)+(first?' + '+(i+2):'')+' \u00b7 '+fm(st)+' '+u+'</span><span>'+(first?b.cuts.length*2:b.cuts.length)+' pcs</span></div><div class="bar">'+segs+'</div><p class="bi">'+g+(first?' <span class="k">on each section</span><br><span class="k">\u2702 Stack 2 sections and cut once \u00b7 saves '+(b.rem>0?b.cuts.length:b.cuts.length-1)+' cuts</span>':'')+'<br>'+info+fl+'</p></div>';
-    recs.push({k:st+'|'+gt+'|'+b.rem+'|'+isKeep,st:st,gr:gr,rem:b.rem,keep:isKeep,n:i+1,p:first?1:(second?2:0)});
+    if(!second)h+='<div class="panel"><div class="bh"><span>Section '+(i+1)+(gn>1?' + '+(i+2):'')+(gn>2?' + '+(i+3):'')+' \u00b7 '+fm(st)+' '+u+'</span><span>'+(b.cuts.length*gn)+' pcs</span></div><div class="bar">'+segs+'</div><p class="bi">'+g+(first?' <span class="k">on each section</span><br><span class="k">\u2702 Stack '+gn+' sections and cut once \u00b7 saves '+(gn-1)*(b.rem>0?b.cuts.length:b.cuts.length-1)+' cuts</span>':'')+'<br>'+info+fl+'</p></div>';
+    recs.push({k:st+'|'+gt+'|'+b.rem+'|'+isKeep,st:st,gr:gr,rem:b.rem,keep:isKeep,n:i+1,p:first?(gn===3?3:1):(second?2:0)});
   });
   h+='</div>';out.innerHTML=h;
   var L=['*Section ('+u+')*'+(MIT?'  45\u00b0 '+'2 side'+' '+fm(thk)+' thick':'')];
   recs.forEach(function(r){
     if(r.p===2)return;
-    L.push('*'+r.n+(r.p===1?'+'+(r.n+1):'')+'.  '+fm(r.st)+'  |  '+r.gr.map(function(x){return fm(x.len)+(x.n>1?'x'+x.n:'')}).join(',')+'      '+fm(r.rem)+(r.keep?'keep':'scrap')+(r.p===1?'  (cut 2 together)':'')+'*');
+    L.push('*'+r.n+(r.p===1||r.p===3?'+'+(r.n+1):'')+(r.p===3?'+'+(r.n+2):'')+'.  '+fm(r.st)+'  |  '+r.gr.map(function(x){return fm(x.len)+(x.n>1?'x'+x.n:'')}).join(',')+'      '+fm(r.rem)+(r.keep?'keep':'scrap')+(r.p===1?'  (cut 2 together)':r.p===3?'  (cut 3 together)':'')+'*');
   });
   if(bars.miss&&bars.miss.length)L.push('*Missing (not enough stock): '+group(bars.miss).map(function(x){return fm(x.len)+(x.n>1?'x'+x.n:'')}).join(', ')+'*');
   lastText=L.join('\n\n');
   lastMiss=bars.miss&&bars.miss.length?group(bars.miss):null;
   lastPlan=recs.map(function(r){return{p:r.p,fl:MIT==='two'?bars[r.n-1].cuts.length-1:0,sv:SV,st:r.st,cuts:bars[r.n-1].cuts.map(function(c){return c.len}),rem:r.rem,keep:r.keep}});
-  lastInfo={buy:cnt,blade:DB.set.useBlade?(parseFloat($('blade').value)||0)*F1:0,thk:MIT?thk:0,keep:keep,dbl:!!DB.set.useDouble,one:ONE};
+  lastInfo={buy:cnt,blade:DB.set.useBlade?(parseFloat($('blade').value)||0)*F1:0,thk:MIT?thk:0,keep:keep,dbl:!!DB.set.useDouble,tri:!!DB.set.useTriple,one:ONE};
   lastSum=bars.length+' sections \u00b7 '+fm(waste)+' '+u+' waste'+(bars.miss&&bars.miss.length?' \u00b7 '+bars.miss.length+' missed':'');lastValid=true;
   clearTimeout(htimer);htimer=setTimeout(pushHist,7000);
 }
@@ -783,28 +790,30 @@ function ckH(){if(!CKH||CKH.sig!==DB.chk.sig)CKH={sig:DB.chk.sig,u:[],r:[]};retu
 function ckPush(){var h=ckH();h.u.push(JSON.stringify(DB.chk.done));if(h.u.length>200)h.u.shift();h.r=[]}
 function ckUndo(){var h=ckH();if(!h.u.length)return;h.r.push(JSON.stringify(DB.chk.done));DB.chk.done=JSON.parse(h.u.pop());persist();ckRender()}
 function ckRedo(){var h=ckH();if(!h.r.length)return;h.u.push(JSON.stringify(DB.chk.done));DB.chk.done=JSON.parse(h.r.pop());persist();ckRender()}
+function gsize(x){return x.p===3?3:x.p===1?2:1}
+function gname(i,m){var a=[],q;for(q=0;q<m;q++)a.push(i+1+q);return (m>1?'Sections ':'Section ')+a.join(' + ')}
 function ckRender(){
   var pl=lastPlan,dn=DB.chk.done,u=cu(),tot=0,cnt=0,sd=0,h='',nxt=null,sm={},hd=!!DB.ckset.hd,shown=0;
   pl.forEach(function(sc,i){
     if(sc.p===2)return;
-    var pair=sc.p===1,m=pair?2:1,n=sc.cuts.length,c=0;
+    var m=gsize(sc),pair=m>1,n=sc.cuts.length,c=0;
     var chips=sc.cuts.map(function(l,j){var k=i+'.'+j,on=!!dn[k];tot+=m;if(on){c++;cnt+=m}
       var key=Math.round(l*100)/100;sm[key]=sm[key]||[0,0];sm[key][1]+=m;if(on)sm[key][0]+=m;
-      if(!on&&!nxt)nxt={i:i,pair:pair,l:l};
-      return '<button class="chip'+(on?' on':'')+(ckHL===key?' szhl':'')+'" type="button" data-c="'+k+'" aria-pressed="'+on+'"><i></i>'+fmc(l)+(pair?'<small>\u00d72</small>':'')+'</button>'}).join('');
+      if(!on&&!nxt)nxt={i:i,m:m,l:l};
+      return '<button class="chip'+(on?' on':'')+(ckHL===key?' szhl':'')+'" type="button" data-c="'+k+'" aria-pressed="'+on+'"><i></i>'+fmc(l)+(pair?'<small>\u00d7'+m+'</small>':'')+'</button>'}).join('');
     var full=c===n;if(full)sd+=m;
     if(hd&&full)return;
     shown++;
     var sr=sc.rem>0?(sc.keep?'<span class="kp">Keep '+fmc(sc.rem)+'</span>':'<span>Scrap '+fmc(sc.rem)+'</span>'):'<span>No scrap</span>';
-    var title='<b>'+(pair?'Sections '+(i+1)+' + '+(i+2):'Section '+(i+1))+'<small>'+fmc(sc.st)+' '+u+'</small></b>';
-    var pn=pair?'<span class="do">Stack both \u00b7 1 tick = 2</span>':'';
+    var title='<b>'+gname(i,m)+'<small>'+fmc(sc.st)+' '+u+'</small></b>';
+    var pn=pair?'<span class="do">Stack '+m+' \u00b7 1 tick = '+m+'</span>':'';
     if(sc.fl>0)pn+='<span class="do">Flip '+sc.fl+'\u00d7 \u00b7 saves '+fmc(sc.sv)+' each</span>';
     h+='<div class="cs'+(full?' dn':'')+(pair?' pair':'')+'"><button class="sh" type="button" data-s="'+i+'"><span class="bx"></span>'+title+'<em>'+c+' / '+n+'</em></button><div class="chips">'+chips+'</div><p class="ft">'+pn+sr+'</p></div>';
   });
   if(hd&&!shown&&tot)h+='<p class="sc">All sections are hidden because they are done.</p>';
   if(lastMiss)h+='<div class="cs"><b>\u26a0\ufe0f Not enough stock</b><p class="sc">Missing: '+lastMiss.map(function(x){return fmc(x.len)+' \u00d7 '+x.n}).join(' + ')+'<br>Add more sections in the planner to cut them.</p></div>';
   if(tot&&cnt===tot)h+='<p class="alld">\u2713 All sections cut</p>';
-  if(nxt)h='<div class="nx"><small>Next cut</small><b>'+fmc(nxt.l)+' '+u+'</b><span>'+(nxt.pair?'Sections '+(nxt.i+1)+' + '+(nxt.i+2):'Section '+(nxt.i+1))+'</span></div>'+h;
+  if(nxt)h='<div class="nx"><small>Next cut</small><b>'+fmc(nxt.l)+' '+u+'</b><span>'+gname(nxt.i,nxt.m)+'</span></div>'+h;
   $('ck-b').innerHTML=h;
   $('ck-u').textContent='('+u+')';
   $('ck-fn').textContent=cnt+'/'+tot;
@@ -813,11 +822,13 @@ function ckRender(){
   if(f.thk>0)tg.push('45\u00b0 flip \u00b7 thickness '+fmc(f.thk)+' '+u);
   if(f.keep>0)tg.push('Keep from '+fmc(f.keep)+' '+u);
   if(f.dbl)tg.push('Cut 2 together: '+(pairs?pairs+' pair'+(pairs>1?'s':''):'no matching pair'));
+  var trips=pl.filter(function(x){return x.p===3}).length;
+  if(f.tri)tg.push('Cut 3 together: '+(trips?trips+' set'+(trips>1?'s':''):'no matching set'));
   if(f.one)tg.push('1 offcut');
   $('ck-in').innerHTML='<p class="get"><b>Get:</b> '+Object.keys(f.buy).map(Number).sort(function(a,b){return b-a}).map(function(k){return f.buy[k]+' \u00d7 '+fmc(k)+' '+u}).join(' + ')+'</p>'+(tg.length?'<div class="tags">'+tg.map(function(t){return '<span>'+t+'</span>'}).join('')+'</div>':'');
   $('ck-bar').style.width=(tot?cnt/tot*100:0)+'%';
   $('ck-s').textContent=cnt+' / '+tot+' pieces \u00b7 '+sd+' / '+pl.length+' sections';
-  $('ck-nx').innerHTML=nxt?'<b>Next cut: '+fmc(nxt.l)+' '+u+'</b> \u00b7 '+(nxt.pair?'Sections '+(nxt.i+1)+' + '+(nxt.i+2)+' (both)':'Section '+(nxt.i+1)):(tot?'<b>\u2713 Everything is cut</b>':'');
+  $('ck-nx').innerHTML=nxt?'<b>Next cut: '+fmc(nxt.l)+' '+u+'</b> \u00b7 '+gname(nxt.i,nxt.m)+(nxt.m>1?' (together)':''):(tot?'<b>\u2713 Everything is cut</b>':'');
   var smx=$('ck-sm').scrollLeft;
   $('ck-sm').innerHTML=Object.keys(sm).map(Number).sort(function(a,b){return b-a}).map(function(k){var v=sm[k];return '<button type="button" class="ckr'+(v[0]===v[1]?' on':'')+(ckHL===k?' szhl':'')+'" data-z="'+k+'" aria-pressed="'+(ckHL===k)+'">'+fmc(k)+' \u00b7 '+v[0]+'/'+v[1]+'</button>'}).join('');
   $('ck-sm').scrollLeft=smx;
@@ -869,10 +880,10 @@ $('ck').addEventListener('click',function(e){
   var hb=e.target.closest('#ck-hd');
   if(hb){DB.ckset.hd=DB.ckset.hd?'':'1';persist();ckRender();return}
   var c=e.target.closest('[data-c]'),sh=e.target.closest('[data-s]'),d=DB.chk.done;
-  if(c){ckPush();var k=c.dataset.c,pp=k.split('.'),on=!d[k],sec=[+pp[0]];if(lastPlan[+pp[0]].p===1)sec.push(+pp[0]+1);
+  if(c){ckPush();var k=c.dataset.c,pp=k.split('.'),on=!d[k],sec=[],q;for(q=0;q<gsize(lastPlan[+pp[0]]);q++)sec.push(+pp[0]+q);
     sec.forEach(function(si){var kk=si+'.'+pp[1];if(on)d[kk]=1;else delete d[kk]})}
   else if(sh){
-    ckPush();var i=+sh.dataset.s,n=lastPlan[i].cuts.length,all=true,j,sec=[i];if(lastPlan[i].p===1)sec.push(i+1);
+    ckPush();var i=+sh.dataset.s,n=lastPlan[i].cuts.length,all=true,j,sec=[],q;for(q=0;q<gsize(lastPlan[i]);q++)sec.push(i+q);
     for(j=0;j<n;j++)if(!d[i+'.'+j])all=false;
     sec.forEach(function(si){for(j=0;j<n;j++){if(all)delete d[si+'.'+j];else d[si+'.'+j]=1}})
   }else return;
@@ -890,7 +901,7 @@ function renderMenu(){
   var cth=themeOf(DB.set.theme);$('mt').textContent=cth?cth[1]:'Auto';
   $('m-theme').innerHTML='<button class="tc'+(cth?'':' on')+'" type="button" data-act="theme" data-v="auto" aria-label="Auto"><div class="tp" style="background:linear-gradient(to bottom right,#f3f4f1 50%,#171817 50%)"><i style="background:#8a8a8a"></i><i style="background:#3f6e52"></i></div><span>Auto</span></button>'+
     TH.map(function(t){return '<button class="tc'+(cth&&cth[0]===t[0]?' on':'')+'" type="button" data-act="theme" data-v="'+t[0]+'" aria-label="'+t[1]+'"><div class="tp" style="background:'+t[3]+'"><i style="background:'+t[4]+'"></i><i style="background:'+t[8]+'"></i></div><span>'+t[1]+'</span></button>'}).join('');
-  $('m-opt').innerHTML=[['useQuick','Paste sizes box'],['useKeep','Keep offcut box'],['use45','45\u00b0 cut box'],['useBlade','Blade thickness box'],['oneOff','1 offcut'],['useDouble','Cut 2 sections together']].map(function(o){return '<div class="li"><span>'+o[1]+'</span><button class="alt'+(DB.set[o[0]]?' on':'')+'" type="button" data-act="opt" data-o="'+o[0]+'">'+(DB.set[o[0]]?'On':'Off')+'</button></div>'}).join('');
+  $('m-opt').innerHTML=[['useQuick','Paste sizes box'],['useKeep','Keep offcut box'],['use45','45\u00b0 cut box'],['useBlade','Blade thickness box'],['oneOff','1 offcut'],['useDouble','Cut 2 sections together'],['useTriple','Cut 3 sections together']].map(function(o){return '<div class="li"><span>'+o[1]+'</span><button class="alt'+(DB.set[o[0]]?' on':'')+'" type="button" data-act="opt" data-o="'+o[0]+'">'+(DB.set[o[0]]?'On':'Off')+'</button></div>'}).join('');
   seg('m-unit',UNITS,DB.set.unit,'unit');
   $('m-num').innerHTML=dotsHtml('num',DB.set.num);
   $('m-bar').innerHTML=dotsHtml('bar',DB.set.bar);
@@ -1133,7 +1144,7 @@ var TUT0=[
 {e:'✂️',t:'Optional: Cut 2 sections together',o:'useDouble',
  p:'Faster cutting. If two long pieces get the <b>same cuts</b>, stack them and cut both with <b>one</b> pass of the saw.',
  s:['#out .bars .panel'],
- r:['Turn it on in <b>☰ → Show / hide boxes → Cut 2 sections together</b>.','Two same sections show as <b>one card</b>: <b>Section 1 + 2</b>.','The card says how many cuts you save.'],
+ r:['Turn it on in <b>☰ → Show / hide boxes → Cut 2 sections together</b>.','<b>Cut 3 sections together</b> is below it: three same sections show as one card. With both on, sets of 3 are made first, then pairs.','Two same sections show as <b>one card</b>: <b>Section 1 + 2</b>.','The card says how many cuts you save.'],
  x:'You need <b>1220 × 8</b> from <b>4880 × 2</b>. Each section gives 4 pieces of 1220. Stack both, cut 3 times, and you get all 8 pieces.',
  w:'Only sections with exactly the same cuts are paired. If you do not stack, turn this off. Nothing else changes.',
  miss:'Enter sections and pieces first, for example sections 4880 (Available 2) and pieces 1220 (Qty 8). The paired card appears here.'},
